@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwingEdge | Trade Journal & Risk Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="authSection" class="auth-wrapper">
+    <div class="auth-card">
+        <h1>Swing<span>Edge</span></h1>
+        <p class="auth-subtitle">Institutional-Grade Swing Trade Journal &amp; Risk Engine</p>
+
+        <div class="auth-tabs">
+            <button id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Trader Login</button>
+            <button id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">Create Account</button>
+        </div>
+
+        <div id="authError" class="error-banner hidden"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="loginUsername" placeholder="e.g. ayush_swing" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="Default for existing user: 1234" required>
+            </div>
+            <button type="submit" class="btn-full">Sign In to Terminal &rarr;</button>
+        </form>
+
+        <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+            <div class="form-group">
+                <label>Choose Username</label>
+                <input type="text" id="regUsername" placeholder="e.g. rohan_trades" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="regPassword" placeholder="Create password" required>
+            </div>
+            <div class="form-group">
+                <label>Starting Trading Capital (₹)</label>
+                <input type="number" id="regCapital" placeholder="e.g. 250000" min="1000" step="any" required>
+            </div>
+            <div class="form-group">
+                <label>Default Risk Per Trade (%)</label>
+                <input type="number" id="regRiskPct" value="1.0" min="0.1" max="10" step="0.1" required>
+            </div>
+            <button type="submit" class="btn-full">Create Trader Account &rarr;</button>
+        </form>
+    </div>
+</div>
+
+<div id="dashboardSection" class="container hidden">
+    <header>
+        <h1>Swing<span>Edge</span> &mdash; Portfolio Risk &amp; Trade Journal</h1>
+        <div class="user-bar">
+            <span>Trader: <strong id="displayUsername">-</strong></span>
+            <span>|</span>
+            <button class="btn-secondary btn-sm" onclick="loadDashboard()">Refresh</button>
+            <button class="btn-logout btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Net Realized P&amp;L</div>
+            <div class="kpi-value" id="kpiNetPnL">₹0.00</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Win Rate &amp; Record</div>
+            <div class="kpi-value" id="kpiWinRate">0.0%</div>
+            <div class="kpi-sub" id="kpiRecord">0 Closed (0W / 0L)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Open Portfolio Heat</div>
+            <div class="kpi-value" id="kpiDeployed">₹0</div>
+            <div class="kpi-sub" id="kpiOpenRisk">0 Open | Risk at SL: ₹0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-header-row">
+                <span class="kpi-label">Account Capital</span>
+                <button class="btn-edit" onclick="openCapitalModal()">Edit</button>
+            </div>
+            <div class="kpi-value" id="kpiCapital">₹0</div>
+            <div class="kpi-sub" id="kpiDefaultRisk">Risk Rule: 1.0% / trade</div>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="panel">
+            <h2>1. Pre-Trade Position Size Calculator</h2>
+            <form id="calcForm" class="form-grid" onsubmit="calculateRisk(event)">
+                <div class="form-group">
+                    <label>Total Capital (₹)</label>
+                    <input type="number" id="calcCapital" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label>Risk Per Trade (%)</label>
+                    <input type="number" id="calcRiskPct" step="0.1" required>
+                </div>
+                <div class="form-group">
+                    <label>Entry Price (₹)</label>
+                    <input type="number" id="calcEntry" placeholder="500.00" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label>Stop Loss (₹)</label>
+                    <input type="number" id="calcSL" placeholder="480.00" step="any" required>
+                </div>
+                <div class="form-group full">
+                    <label>Target Price (₹)</label>
+                    <input type="number" id="calcTarget" placeholder="560.00" step="any" required>
+                </div>
+                <div class="form-group full action-row">
+                    <button type="submit" class="btn-flex">Calculate Size</button>
+                    <button type="button" class="btn-secondary" onclick="copyToTradeForm()">Copy to Trade Log &rarr;</button>
+                </div>
+            </form>
+
+            <div class="calc-result" id="calcResultBox">
+                <div class="calc-item"><span>Recommended Qty</span><strong id="resQty">-</strong></div>
+                <div class="calc-item"><span>Risk : Reward</span><strong id="resRR">-</strong></div>
+                <div class="calc-item"><span>Max Capital at Risk</span><strong id="resMaxRisk">-</strong></div>
+                <div class="calc-item"><span>Capital Required</span><strong id="resCapReq">-</strong></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>2. Log Swing Trade</h2>
+            <form id="tradeForm" class="form-grid" onsubmit="logTrade(event)">
+                <div class="form-group">
+                    <label>NSE Symbol</label>
+                    <input type="text" id="tradeSymbol" placeholder="e.g. KPITTECH" required class="uppercase-input">
+                </div>
+                <div class="form-group">
+                    <label>Setup / Strategy</label>
+                    <select id="tradeStrategy">
+                        <option value="Breakout">Breakout</option>
+                        <option value="200 EMA Pullback">200 EMA Pullback</option>
+                        <option value="VCP / Flag">VCP / Flag</option>
+                        <option value="Earnings Momentum">Earnings Momentum</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Entry Price (₹)</label>
+                    <input type="number" id="tradeEntry" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label>Stop Loss (₹)</label>
+                    <input type="number" id="tradeSL" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label>Target Price (₹)</label>
+                    <input type="number" id="tradeTarget" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label>Quantity (Shares)</label>
+                    <input type="number" id="tradeQty" min="1" required>
+                </div>
+                <div class="form-group full">
+                    <label>Trade Thesis / Notes</label>
+                    <input type="text" id="tradeNotes" placeholder="Volume surge above 50-day resistance">
+                </div>
+                <div class="form-group full submit-row">
+                    <button type="submit">Log Trade to MySQL</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel panel-spacer">
+        <h2>3. Setup &amp; Strategy Performance Breakdown</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Setup / Strategy</th>
+                    <th>Closed Trades</th>
+                    <th>Winning Trades</th>
+                    <th>Win Rate</th>
+                    <th>Net Realized P&amp;L</th>
+                </tr>
+                </thead>
+                <tbody id="strategyTableBody">
+                <tr><td colspan="5" class="table-status-msg">No closed trades yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header-flex">
+            <h2>4. Swing Trade Ledger</h2>
+            <div class="ledger-controls">
+                <select id="statusFilter" onchange="renderFilteredTrades()">
+                    <option value="ALL">All Trades</option>
+                    <option value="OPEN">Open Only</option>
+                    <option value="CLOSED">Closed Only</option>
+                </select>
+                <button class="btn-secondary btn-sm" onclick="exportTradesCSV()">Export CSV</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Symbol</th>
+                    <th>Strategy</th>
+                    <th>Entry</th>
+                    <th>Stop Loss</th>
+                    <th>Target</th>
+                    <th>Qty</th>
+                    <th>Exit Price</th>
+                    <th>Net P&amp;L</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="tradesTableBody">
+                <tr><td colspan="12" class="table-status-msg">Loading trades...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="capitalModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3>Update Trading Capital &amp; Risk Rule</h3>
+        <form onsubmit="saveUpdatedCapital(event)">
+            <div class="form-group">
+                <label>Total Account Capital (₹)</label>
+                <input type="number" id="editCapitalInput" min="1000" step="any" required>
+            </div>
+            <div class="form-group">
+                <label>Default Risk Per Trade (%)</label>
+                <input type="number" id="editRiskInput" min="0.1" max="10" step="0.1" required>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeCapitalModal()">Cancel</button>
+                <button type="submit">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
