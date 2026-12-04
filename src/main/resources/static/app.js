@@ -221,7 +221,7 @@ function renderFilteredTrades() {
                 </td>
             </tr>
         `;
- .   }).join("");
+    }).join("");
 }
 function openCapitalModal() {
     document.getElementById("editCapitalInput").value = currentUser.totalCapital;
