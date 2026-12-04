@@ -250,3 +250,16 @@ http://localhost:8080
 ```
 
 Create a trader account on the **Create Account** tab, calculate your first position size, log a trade, and track your portfolio risk from the dashboard.
+
+---
+
+## Deploying to Render (Free Tier)
+
+1. In Render, create a **New PostgreSQL** database (`+ New` -> `PostgreSQL` -> `Free`), and copy its **Internal Database URL**.
+2. Create a **New Web Service** connected to this GitHub repository:
+   - **Language:** `Docker` (uses the included `Dockerfile`)
+   - **Branch:** `main`
+   - **Instance Type:** `Free`
+3. Under **Environment Variables**, add:
+   - `DATABASE_URL` = *(paste the Internal Database URL from step 1)*
+4. Click **Deploy Web Service**. Render will build the Spring Boot JAR with Java 21 and serve both the UI and `/api` endpoints from your `*.onrender.com` URL.

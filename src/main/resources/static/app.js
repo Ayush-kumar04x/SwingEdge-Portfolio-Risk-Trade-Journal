@@ -1,4 +1,6 @@
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = (window.location.protocol === "file:" || (window.location.hostname === "localhost" && window.location.port !== "8080"))
+    ? "http://localhost:8080/api"
+    : "/api";
 let currentUser = null;
 let allUserTrades = [];
 let lastCalcData = null;
@@ -219,7 +221,7 @@ function renderFilteredTrades() {
                 </td>
             </tr>
         `;
-    }).join("");
+ .   }).join("");
 }
 function openCapitalModal() {
     document.getElementById("editCapitalInput").value = currentUser.totalCapital;
